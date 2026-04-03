@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
 import { getCurrencyCode } from "../../helpers/currency-map.js";
+import { getStatusLabel } from "../../helpers/status-map.js";
 
 const GetPaymentTool = createTool(
   "get-payment",
@@ -26,6 +27,7 @@ const GetPaymentTool = createTool(
     const settings = client?.settings as Record<string, unknown> | undefined;
     const currencyId = settings?.currency_id as string | undefined;
     const currencyCode = getCurrencyCode(currencyId) || "N/A";
+    const statusLabel = getStatusLabel(p.status_id as string | number | undefined, 'payment');
     const invoices = p.invoices as Array<Record<string, unknown>> | undefined;
 
     const lines = [
@@ -36,7 +38,7 @@ const GetPaymentTool = createTool(
       `Client: ${client?.display_name || p.client_id}`,
       `Type ID: ${p.type_id || "N/A"}`,
       `Transaction Reference: ${p.transaction_reference || "N/A"}`,
-      `Status ID: ${p.status_id}`,
+      `Status: ${statusLabel}`,
       `Private Notes: ${p.private_notes || "N/A"}`,
     ];
 

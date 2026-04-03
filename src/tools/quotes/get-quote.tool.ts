@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
 import { getCurrencyCode } from "../../helpers/currency-map.js";
+import { getStatusLabel } from "../../helpers/status-map.js";
 
 const GetQuoteTool = createTool(
   "get-quote",
@@ -26,6 +27,7 @@ const GetQuoteTool = createTool(
     const settings = client?.settings as Record<string, unknown> | undefined;
     const currencyId = settings?.currency_id as string | undefined;
     const currencyCode = getCurrencyCode(currencyId) || "N/A";
+    const statusLabel = getStatusLabel(q.status_id as string | number | undefined, 'quote');
     const lineItems = q.line_items as Array<Record<string, unknown>> | undefined;
 
     const lines = [
@@ -33,7 +35,7 @@ const GetQuoteTool = createTool(
       `Number: ${q.number || "N/A"}`,
       `Client: ${client?.display_name || q.client_id}`,
       `Currency: ${currencyCode}`,
-      `Status ID: ${q.status_id}`,
+      `Status: ${statusLabel}`,
       `Date: ${q.date}`,
       `Valid Until: ${q.due_date || "N/A"}`,
       `Amount: ${q.amount}`,

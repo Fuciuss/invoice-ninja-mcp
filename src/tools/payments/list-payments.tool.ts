@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
 import { getCurrencyCode } from "../../helpers/currency-map.js";
+import { getStatusLabel } from "../../helpers/status-map.js";
 
 const ListPaymentsTool = createTool(
   "list-payments",
@@ -43,6 +44,7 @@ const ListPaymentsTool = createTool(
       const settings = client?.settings as Record<string, unknown> | undefined;
       const currencyId = settings?.currency_id as string | undefined;
       const currencyCode = getCurrencyCode(currencyId) || "N/A";
+      const statusLabel = getStatusLabel(p.status_id as string | number | undefined, 'payment');
       return [
         `ID: ${p.id}`,
         `Amount: ${p.amount}`,
@@ -51,7 +53,7 @@ const ListPaymentsTool = createTool(
         `Client: ${client?.display_name || p.client_id || "N/A"}`,
         `Type ID: ${p.type_id || "N/A"}`,
         `Ref: ${p.transaction_reference || "N/A"}`,
-        `Status ID: ${p.status_id}`,
+        `Status: ${statusLabel}`,
       ].join(" | ");
     });
 
