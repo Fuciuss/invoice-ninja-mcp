@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
 
 const GetPaymentTool = createTool(
   "get-payment",
@@ -24,12 +25,13 @@ const GetPaymentTool = createTool(
     const client = p.client as Record<string, unknown> | undefined;
     const settings = client?.settings as Record<string, unknown> | undefined;
     const currencyId = settings?.currency_id as string | undefined;
+    const currencyCode = getCurrencyCode(currencyId) || "N/A";
     const invoices = p.invoices as Array<Record<string, unknown>> | undefined;
 
     const lines = [
       `ID: ${p.id}`,
       `Amount: ${p.amount}`,
-      `Currency: ${currencyId || "N/A"}`,
+      `Currency: ${currencyCode}`,
       `Date: ${p.date}`,
       `Client: ${client?.display_name || p.client_id}`,
       `Type ID: ${p.type_id || "N/A"}`,

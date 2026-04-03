@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
 
 const ListProductsTool = createTool(
   "list-products",
@@ -40,7 +41,7 @@ const ListProductsTool = createTool(
         `Key: ${p.product_key || "N/A"}`,
         `Notes: ${p.notes || "N/A"}`,
         `Price: ${p.price}`,
-        `Currency: ${p.currency_id || "N/A"}`,
+        `Currency: ${getCurrencyCode(p.currency_id as string | number | undefined) || "N/A"}`,
         `Quantity: ${p.quantity}`,
         `Tax: ${p.tax_name1 || "none"} ${p.tax_rate1 || ""}`,
       ].join(" | "),

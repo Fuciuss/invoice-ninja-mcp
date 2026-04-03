@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
 
 const ListClientsTool = createTool(
   "list-clients",
@@ -40,12 +41,13 @@ const ListClientsTool = createTool(
       const contacts = c.contacts as Array<Record<string, unknown>> | undefined;
       const settings = c.settings as Record<string, unknown> | undefined;
       const currencyId = settings?.currency_id as string | undefined;
+      const currencyCode = getCurrencyCode(currencyId) || "N/A";
       const primaryEmail = contacts?.[0]?.email || "N/A";
       return [
         `ID: ${c.id}`,
         `Name: ${c.display_name || c.name || "N/A"}`,
         `Email: ${primaryEmail}`,
-        `Currency: ${currencyId || "N/A"}`,
+        `Currency: ${currencyCode}`,
         `Balance: ${c.balance}`,
         `Phone: ${c.phone || "N/A"}`,
       ].join(" | ");

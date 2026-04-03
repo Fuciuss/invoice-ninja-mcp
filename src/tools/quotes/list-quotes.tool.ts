@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
 
 const ListQuotesTool = createTool(
   "list-quotes",
@@ -41,11 +42,12 @@ const ListQuotesTool = createTool(
       const client = q.client as Record<string, unknown> | undefined;
       const settings = client?.settings as Record<string, unknown> | undefined;
       const currencyId = settings?.currency_id as string | undefined;
+      const currencyCode = getCurrencyCode(currencyId) || "N/A";
       return [
         `ID: ${q.id}`,
         `Number: ${q.number || "N/A"}`,
         `Client: ${client?.display_name || q.client_id || "N/A"}`,
-        `Currency: ${currencyId || "N/A"}`,
+        `Currency: ${currencyCode}`,
         `Amount: ${q.amount}`,
         `Status ID: ${q.status_id}`,
         `Date: ${q.date}`,
