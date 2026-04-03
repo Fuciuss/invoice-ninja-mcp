@@ -19,6 +19,8 @@ const GetClientTool = createTool(
     }
 
     const c = response.result.data;
+    const settings = c.settings as Record<string, unknown> | undefined;
+    const currencyId = settings?.currency_id as string | undefined;
     const contacts = c.contacts as Array<Record<string, unknown>> | undefined;
 
     const lines = [
@@ -29,6 +31,7 @@ const GetClientTool = createTool(
       `Phone: ${c.phone || "N/A"}`,
       `Website: ${c.website || "N/A"}`,
       `Address: ${[c.address1, c.address2, c.city, c.state, c.postal_code].filter(Boolean).join(", ") || "N/A"}`,
+      `Currency: ${currencyId || "N/A"}`,
       `Balance: ${c.balance}`,
       `Paid to Date: ${c.paid_to_date}`,
       `Public Notes: ${c.public_notes || "N/A"}`,

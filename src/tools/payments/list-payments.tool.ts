@@ -15,7 +15,7 @@ const ListPaymentsTool = createTool(
     const params: Record<string, string> = {
       per_page: String(per_page ?? 20),
       page: String(page ?? 1),
-      include: "client",
+      include: "client.settings",
     };
     if (client_id) params.client_id = client_id;
     if (search) params.filter = search;
@@ -39,9 +39,12 @@ const ListPaymentsTool = createTool(
 
     const lines = payments.map((p) => {
       const client = p.client as Record<string, unknown> | undefined;
+      const settings = client?.settings as Record<string, unknown> | undefined;
+      const currencyId = settings?.currency_id as string | undefined;
       return [
         `ID: ${p.id}`,
         `Amount: ${p.amount}`,
+        `Currency: ${currencyId || "N/A"}`,
         `Date: ${p.date}`,
         `Client: ${client?.display_name || p.client_id || "N/A"}`,
         `Type ID: ${p.type_id || "N/A"}`,

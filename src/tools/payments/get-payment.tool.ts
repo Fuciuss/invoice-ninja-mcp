@@ -10,7 +10,7 @@ const GetPaymentTool = createTool(
   },
   async ({ id }) => {
     const response = await apiGet<{ data: Record<string, unknown> }>(`/payments/${id}`, {
-      include: "client",
+      include: "client.settings",
     });
 
     if (response.isError) {
@@ -22,11 +22,14 @@ const GetPaymentTool = createTool(
 
     const p = response.result.data;
     const client = p.client as Record<string, unknown> | undefined;
+    const settings = client?.settings as Record<string, unknown> | undefined;
+    const currencyId = settings?.currency_id as string | undefined;
     const invoices = p.invoices as Array<Record<string, unknown>> | undefined;
 
     const lines = [
       `ID: ${p.id}`,
       `Amount: ${p.amount}`,
+      `Currency: ${currencyId || "N/A"}`,
       `Date: ${p.date}`,
       `Client: ${client?.display_name || p.client_id}`,
       `Type ID: ${p.type_id || "N/A"}`,

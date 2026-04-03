@@ -28,6 +28,7 @@ const GetProductTool = createTool(
             `Product Key: ${p.product_key || "N/A"}`,
             `Notes: ${p.notes || "N/A"}`,
             `Price: ${p.price}`,
+            `Currency: ${p.currency_id || "N/A"}`,
             `Quantity: ${p.quantity}`,
             `Tax Name 1: ${p.tax_name1 || "N/A"}`,
             `Tax Rate 1: ${p.tax_rate1 || "N/A"}`,

@@ -38,11 +38,14 @@ const ListClientsTool = createTool(
 
     const lines = clients.map((c) => {
       const contacts = c.contacts as Array<Record<string, unknown>> | undefined;
+      const settings = c.settings as Record<string, unknown> | undefined;
+      const currencyId = settings?.currency_id as string | undefined;
       const primaryEmail = contacts?.[0]?.email || "N/A";
       return [
         `ID: ${c.id}`,
         `Name: ${c.display_name || c.name || "N/A"}`,
         `Email: ${primaryEmail}`,
+        `Currency: ${currencyId || "N/A"}`,
         `Balance: ${c.balance}`,
         `Phone: ${c.phone || "N/A"}`,
       ].join(" | ");

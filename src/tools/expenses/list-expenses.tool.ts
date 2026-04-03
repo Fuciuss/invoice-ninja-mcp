@@ -23,7 +23,7 @@ const ListExpensesTool = createTool(
 
     const response = await apiGet<{ data: Array<Record<string, unknown>>; meta: Record<string, unknown> }>(
       "/expenses",
-      params,
+      { ...params, include: "client.settings" },
     );
 
     if (response.isError) {
@@ -38,16 +38,20 @@ const ListExpensesTool = createTool(
       return { content: [{ type: "text" as const, text: "No expenses found." }] };
     }
 
-    const lines = expenses.map((e) =>
-      [
+    const lines = expenses.map((e) => {
+      const client = e.client as Record<string, unknown> | undefined;
+      const settings = client?.settings as Record<string, unknown> | undefined;
+      const currencyId = (settings?.currency_id as string | undefined) || (e.currency_id as string | undefined);
+      return [
         `ID: ${e.id}`,
         `Amount: ${e.amount}`,
+        `Currency: ${currencyId || "N/A"}`,
         `Date: ${e.date || "N/A"}`,
         `Category: ${e.category_id || "N/A"}`,
         `Vendor: ${e.vendor_id || "N/A"}`,
         `Public Notes: ${e.public_notes || "N/A"}`,
-      ].join(" | "),
-    );
+      ].join(" | ");
+    });
 
     const meta = response.result.meta as Record<string, unknown> | undefined;
     const header = meta
