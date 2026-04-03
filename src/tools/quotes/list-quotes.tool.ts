@@ -15,7 +15,7 @@ const ListQuotesTool = createTool(
     const params: Record<string, string> = {
       per_page: String(per_page ?? 20),
       page: String(page ?? 1),
-      include: "client",
+      include: "client.settings",
     };
     if (client_id) params.client_id = client_id;
     if (search) params.filter = search;
@@ -39,10 +39,13 @@ const ListQuotesTool = createTool(
 
     const lines = quotes.map((q) => {
       const client = q.client as Record<string, unknown> | undefined;
+      const settings = client?.settings as Record<string, unknown> | undefined;
+      const currencyId = settings?.currency_id as string | undefined;
       return [
         `ID: ${q.id}`,
         `Number: ${q.number || "N/A"}`,
         `Client: ${client?.display_name || q.client_id || "N/A"}`,
+        `Currency: ${currencyId || "N/A"}`,
         `Amount: ${q.amount}`,
         `Status ID: ${q.status_id}`,
         `Date: ${q.date}`,

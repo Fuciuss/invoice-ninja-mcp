@@ -19,7 +19,7 @@ const ListInvoicesTool = createTool(
     const params: Record<string, string> = {
       per_page: String(per_page ?? 20),
       page: String(page ?? 1),
-      include: "client",
+      include: "client.settings",
     };
     if (client_id) params.client_id = client_id;
     if (status) params.client_status = status;
@@ -44,10 +44,13 @@ const ListInvoicesTool = createTool(
 
     const lines = invoices.map((inv) => {
       const client = inv.client as Record<string, unknown> | undefined;
+      const settings = client?.settings as Record<string, unknown> | undefined;
+      const currencyId = settings?.currency_id as string | undefined;
       return [
         `ID: ${inv.id}`,
         `Number: ${inv.number || "N/A"}`,
         `Client: ${client?.display_name || inv.client_id || "N/A"}`,
+        `Currency: ${currencyId || "N/A"}`,
         `Amount: ${inv.amount}`,
         `Balance: ${inv.balance}`,
         `Status ID: ${inv.status_id}`,

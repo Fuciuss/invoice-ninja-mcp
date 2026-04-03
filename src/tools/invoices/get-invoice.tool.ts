@@ -11,7 +11,7 @@ const GetInvoiceTool = createTool(
   async ({ id }) => {
     const response = await apiGet<{ data: Record<string, unknown> }>(
       `/invoices/${id}`,
-      { include: "client" },
+      { include: "client.settings" },
     );
 
     if (response.isError) {
@@ -23,12 +23,15 @@ const GetInvoiceTool = createTool(
 
     const inv = response.result.data;
     const client = inv.client as Record<string, unknown> | undefined;
+    const settings = client?.settings as Record<string, unknown> | undefined;
+    const currencyId = settings?.currency_id as string | undefined;
     const lineItems = inv.line_items as Array<Record<string, unknown>> | undefined;
 
     const lines = [
       `ID: ${inv.id}`,
       `Number: ${inv.number || "N/A"}`,
       `Client: ${client?.display_name || inv.client_id}`,
+      `Currency: ${currencyId || "N/A"}`,
       `Status ID: ${inv.status_id}`,
       `Date: ${inv.date}`,
       `Due Date: ${inv.due_date || "N/A"}`,

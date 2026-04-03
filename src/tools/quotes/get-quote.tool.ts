@@ -10,7 +10,7 @@ const GetQuoteTool = createTool(
   },
   async ({ id }) => {
     const response = await apiGet<{ data: Record<string, unknown> }>(`/quotes/${id}`, {
-      include: "client",
+      include: "client.settings",
     });
 
     if (response.isError) {
@@ -22,12 +22,15 @@ const GetQuoteTool = createTool(
 
     const q = response.result.data;
     const client = q.client as Record<string, unknown> | undefined;
+    const settings = client?.settings as Record<string, unknown> | undefined;
+    const currencyId = settings?.currency_id as string | undefined;
     const lineItems = q.line_items as Array<Record<string, unknown>> | undefined;
 
     const lines = [
       `ID: ${q.id}`,
       `Number: ${q.number || "N/A"}`,
       `Client: ${client?.display_name || q.client_id}`,
+      `Currency: ${currencyId || "N/A"}`,
       `Status ID: ${q.status_id}`,
       `Date: ${q.date}`,
       `Valid Until: ${q.due_date || "N/A"}`,
