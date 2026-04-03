@@ -11,7 +11,7 @@ const GetPaymentTool = createTool(
   },
   async ({ id }) => {
     const response = await apiGet<{ data: Record<string, unknown> }>(`/payments/${id}`, {
-      include: "client.settings",
+      include: "client",
     });
 
     if (response.isError) {

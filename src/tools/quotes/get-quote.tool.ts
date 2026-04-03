@@ -11,7 +11,7 @@ const GetQuoteTool = createTool(
   },
   async ({ id }) => {
     const response = await apiGet<{ data: Record<string, unknown> }>(`/quotes/${id}`, {
-      include: "client.settings",
+      include: "client",
     });
 
     if (response.isError) {

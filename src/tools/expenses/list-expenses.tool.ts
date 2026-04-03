@@ -24,7 +24,7 @@ const ListExpensesTool = createTool(
 
     const response = await apiGet<{ data: Array<Record<string, unknown>>; meta: Record<string, unknown> }>(
       "/expenses",
-      { ...params, include: "client.settings" },
+      { ...params, include: "client" },
     );
 
     if (response.isError) {

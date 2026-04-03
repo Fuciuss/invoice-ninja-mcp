@@ -20,7 +20,7 @@ const ListInvoicesTool = createTool(
     const params: Record<string, string> = {
       per_page: String(per_page ?? 20),
       page: String(page ?? 1),
-      include: "client.settings",
+      include: "client",
     };
     if (client_id) params.client_id = client_id;
     if (status) params.client_status = status;

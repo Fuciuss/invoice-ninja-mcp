@@ -12,7 +12,7 @@ const GetInvoiceTool = createTool(
   async ({ id }) => {
     const response = await apiGet<{ data: Record<string, unknown> }>(
       `/invoices/${id}`,
-      { include: "client.settings" },
+      { include: "client" },
     );
 
     if (response.isError) {
