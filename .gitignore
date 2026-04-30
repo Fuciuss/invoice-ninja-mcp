@@ -2,3 +2,18 @@
 node_modules/
 dist/
 .DS_Store
+
+# BestFactory project files (tracked)
+!.bestfactory/
+!.bestfactory/config.jsonc
+!.bestfactory/workflows/
+!.bestfactory/workflows/**
+!.bestfactory/policies/
+!.bestfactory/policies/**
+!.bestfactory/sub-projects/
+!.bestfactory/sub-projects/**
+# BestFactory runtime files
+.bestfactory/state/
+.bestfactory/state/**
+# BestFactory generated files (plugin-owned)
+.bestfactory/**/*.generated.md
