@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getStatusLabel } from './status-map';
+import { getStatusLabel } from './status-map.js';
 
 describe('Status Map', () => {
   describe('Invoice Status', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getCurrencyCode, getCurrencyInfo } from './currency-map';
+import { getCurrencyCode, getCurrencyInfo } from './currency-map.js';
 
 describe('Currency Map', () => {
   describe('getCurrencyCode', () => {

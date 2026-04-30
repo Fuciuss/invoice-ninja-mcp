@@ -1,5 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import ListQuotesToolFactory from './list-quotes.tool';
+import type { RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js';
+import type { ServerNotification, ServerRequest } from '@modelcontextprotocol/sdk/types.js';
+import ListQuotesToolFactory from './list-quotes.tool.js';
+
+type ListQuotesArgs = {
+  page: number | undefined;
+  per_page: number | undefined;
+  client_id: string | undefined;
+  search: string | undefined;
+};
 
 const mockApiGet = vi.fn();
 vi.mock('../../client/api-client.js', () => ({
@@ -7,6 +16,34 @@ vi.mock('../../client/api-client.js', () => ({
 }));
 
 const ListQuotesTool = ListQuotesToolFactory();
+
+// Mock extra args for tool handler - satisfies SDK's RequestHandlerExtra structure
+const extraArgs: RequestHandlerExtra<ServerRequest, ServerNotification> = {
+  signal: new AbortController().signal,
+  requestId: 1,
+  sendNotification: async () => {},
+  sendRequest: async () => {
+    throw new Error('Unexpected sendRequest call');
+  },
+};
+
+// Helper to create complete args for quotes tool (all fields must be present for ShapeOutput)
+const createArgs = (overrides: Partial<ListQuotesArgs> = {}): ListQuotesArgs => ({
+  page: undefined,
+  per_page: undefined,
+  client_id: undefined,
+  search: undefined,
+  ...overrides,
+});
+
+const getText = (result: Awaited<ReturnType<typeof ListQuotesTool.handler>>): string => {
+  const content = result.content[0];
+  expect(content.type).toBe('text');
+  if (content.type !== 'text') {
+    throw new Error(`Expected text content, received ${content.type}`);
+  }
+  return content.text;
+};
 
 describe('ListQuotesTool - Integration Tests', () => {
   beforeEach(() => {
@@ -73,15 +110,17 @@ describe('ListQuotesTool - Integration Tests', () => {
             },
           ],
           meta: {
-            current_page: 1,
-            last_page: 1,
-            total: 4,
+            pagination: {
+              current_page: 1,
+              total_pages: 1,
+              total: 4,
+            },
           },
         },
       });
 
-      const result = await ListQuotesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       // Verify currency CODES (not IDs)
       expect(output).toContain('Currency: USD');
@@ -135,8 +174,8 @@ describe('ListQuotesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListQuotesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       expect(output).toContain('Status: Expired');
       expect(output).toContain('Currency: JPY');
@@ -164,8 +203,8 @@ describe('ListQuotesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListQuotesTool.handler({});
-      expect(result.content[0].text).toContain('Currency: N/A');
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
+      expect(getText(result)).toContain('Currency: N/A');
     });
   });
 
@@ -176,11 +215,11 @@ describe('ListQuotesTool - Integration Tests', () => {
         error: 'API timeout',
       });
 
-      const result = await ListQuotesTool.handler({});
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
 
       expect(result.isError).toBe(true);
-      expect(result.content[0].text).toContain('Error listing quotes');
-      expect(result.content[0].text).toContain('API timeout');
+      expect(getText(result)).toContain('Error listing quotes');
+      expect(getText(result)).toContain('API timeout');
     });
 
     it('should handle empty results', async () => {
@@ -192,8 +231,8 @@ describe('ListQuotesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListQuotesTool.handler({});
-      expect(result.content[0].text).toBe('No quotes found.');
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
+      expect(getText(result)).toBe('No quotes found.');
     });
 
     it('should handle missing pagination metadata', async () => {
@@ -212,8 +251,8 @@ describe('ListQuotesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListQuotesTool.handler({});
-      expect(result.content[0].text).toContain('Found 1 quotes');
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
+      expect(getText(result)).toContain('Found 1 quotes');
     });
   });
 
@@ -224,7 +263,7 @@ describe('ListQuotesTool - Integration Tests', () => {
         result: { data: [], meta: {} },
       });
 
-      await ListQuotesTool.handler({});
+      await ListQuotesTool.handler(createArgs(), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/quotes',
@@ -242,7 +281,7 @@ describe('ListQuotesTool - Integration Tests', () => {
         result: { data: [], meta: {} },
       });
 
-      await ListQuotesTool.handler({ client_id: 'client_123' });
+      await ListQuotesTool.handler(createArgs({ client_id: 'client_123' }), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/quotes',
@@ -258,7 +297,7 @@ describe('ListQuotesTool - Integration Tests', () => {
         result: { data: [], meta: {} },
       });
 
-      await ListQuotesTool.handler({ search: 'QUOTE-001' });
+      await ListQuotesTool.handler(createArgs({ search: 'QUOTE-001' }), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/quotes',
@@ -274,7 +313,7 @@ describe('ListQuotesTool - Integration Tests', () => {
         result: { data: [], meta: {} },
       });
 
-      await ListQuotesTool.handler({ page: 3, per_page: 10 });
+      await ListQuotesTool.handler(createArgs({ page: 3, per_page: 10 }), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/quotes',
@@ -307,10 +346,10 @@ describe('ListQuotesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListQuotesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
-      const lines = output.split('\n').filter(l => l.includes('|'));
+      const lines = output.split('\n').filter((l: string) => l.includes('|'));
       expect(lines).toHaveLength(1);
 
       const line = lines[0];
@@ -342,8 +381,8 @@ describe('ListQuotesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListQuotesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListQuotesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       expect(output).toContain('Number: N/A');
       expect(output).toContain('Client: c1');

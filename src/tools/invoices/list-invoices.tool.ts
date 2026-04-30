@@ -64,8 +64,9 @@ const ListInvoicesTool = createTool(
     });
 
     const meta = response.result.meta as Record<string, unknown> | undefined;
-    const header = meta
-      ? `Showing page ${meta.current_page} of ${meta.last_page} (${meta.total} total)`
+    const pagination = meta?.pagination as Record<string, unknown> | undefined;
+    const header = pagination
+      ? `Showing page ${pagination.current_page} of ${pagination.total_pages} (${pagination.total} total)`
       : `Found ${invoices.length} invoices`;
 
     return {

@@ -1,5 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import ListInvoicesToolFactory from './list-invoices.tool';
+import type { RequestHandlerExtra } from '@modelcontextprotocol/sdk/shared/protocol.js';
+import type { ServerNotification, ServerRequest } from '@modelcontextprotocol/sdk/types.js';
+import ListInvoicesToolFactory from './list-invoices.tool.js';
+
+type InvoiceStatus = "active" | "draft" | "sent" | "paid" | "unpaid" | "overdue" | "archived";
+type ListInvoicesArgs = {
+  page: number | undefined;
+  per_page: number | undefined;
+  client_id: string | undefined;
+  status: InvoiceStatus | undefined;
+  search: string | undefined;
+};
 
 // Mock the entire API client module
 const mockApiGet = vi.fn();
@@ -9,6 +20,35 @@ vi.mock('../../client/api-client.js', () => ({
 
 // Get the actual tool instance
 const ListInvoicesTool = ListInvoicesToolFactory();
+
+// Mock extra args for tool handler - satisfies SDK's RequestHandlerExtra structure
+const extraArgs: RequestHandlerExtra<ServerRequest, ServerNotification> = {
+  signal: new AbortController().signal,
+  requestId: 1,
+  sendNotification: async () => {},
+  sendRequest: async () => {
+    throw new Error('Unexpected sendRequest call');
+  },
+};
+
+// Helper to create complete args for invoices tool (all fields must be present for ShapeOutput)
+const createArgs = (overrides: Partial<ListInvoicesArgs> = {}): ListInvoicesArgs => ({
+  page: undefined,
+  per_page: undefined,
+  client_id: undefined,
+  status: undefined,
+  search: undefined,
+  ...overrides,
+});
+
+const getText = (result: Awaited<ReturnType<typeof ListInvoicesTool.handler>>): string => {
+  const content = result.content[0];
+  expect(content.type).toBe('text');
+  if (content.type !== 'text') {
+    throw new Error(`Expected text content, received ${content.type}`);
+  }
+  return content.text;
+};
 
 describe('ListInvoicesTool - Integration Tests', () => {
   beforeEach(() => {
@@ -83,24 +123,23 @@ describe('ListInvoicesTool - Integration Tests', () => {
             },
           ],
           meta: {
-            current_page: 1,
-            last_page: 1,
-            total: 4,
+            pagination: {
+              current_page: 1,
+              total_pages: 1,
+              total: 4,
+            },
           },
         },
       });
 
-      const result = await ListInvoicesTool.handler({
-        page: 1,
-        per_page: 20,
-      });
+      const result = await ListInvoicesTool.handler(createArgs({ page: 1, per_page: 20 }), extraArgs);
 
       // Verify no errors
       expect(result.isError).toBeUndefined();
       expect(result.content).toHaveLength(1);
       expect(result.content[0].type).toBe('text');
 
-      const output = result.content[0].text;
+      const output = getText(result);
 
       // CRITICAL: Verify currency CODES are displayed, not IDs
       expect(output).toContain('Currency: USD');
@@ -173,8 +212,8 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListInvoicesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       expect(output).toContain('Status: Overdue');
       expect(output).toContain('Status: Unpaid');
@@ -213,8 +252,8 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListInvoicesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       // Should show N/A for missing currency
       expect(output).toContain('Currency: N/A');
@@ -241,8 +280,8 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListInvoicesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       expect(output).toContain('Currency: N/A');
     });
@@ -255,11 +294,11 @@ describe('ListInvoicesTool - Integration Tests', () => {
         error: 'Connection refused to Invoice Ninja API',
       });
 
-      const result = await ListInvoicesTool.handler({});
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
 
       expect(result.isError).toBe(true);
-      expect(result.content[0].text).toContain('Error listing invoices');
-      expect(result.content[0].text).toContain('Connection refused');
+      expect(getText(result)).toContain('Error listing invoices');
+      expect(getText(result)).toContain('Connection refused');
     });
 
     it('should handle empty results', async () => {
@@ -268,16 +307,18 @@ describe('ListInvoicesTool - Integration Tests', () => {
         result: {
           data: [],
           meta: {
-            current_page: 1,
-            last_page: 0,
-            total: 0,
+            pagination: {
+              current_page: 1,
+              total_pages: 0,
+              total: 0,
+            },
           },
         },
       });
 
-      const result = await ListInvoicesTool.handler({});
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
 
-      expect(result.content[0].text).toBe('No invoices found.');
+      expect(getText(result)).toBe('No invoices found.');
     });
 
     it('should handle missing pagination metadata', async () => {
@@ -301,8 +342,8 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListInvoicesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       // Should show fallback message
       expect(output).toContain('Found 1 invoices');
@@ -319,10 +360,7 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      await ListInvoicesTool.handler({
-        page: 1,
-        per_page: 20,
-      });
+      await ListInvoicesTool.handler(createArgs({ page: 1, per_page: 20 }), extraArgs);
 
       // Verify API was called with correct include
       expect(mockApiGet).toHaveBeenCalledWith(
@@ -342,9 +380,7 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      await ListInvoicesTool.handler({
-        client_id: 'test_client_123',
-      });
+      await ListInvoicesTool.handler(createArgs({ client_id: 'test_client_123' }), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/invoices',
@@ -363,9 +399,7 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      await ListInvoicesTool.handler({
-        status: 'paid',
-      });
+      await ListInvoicesTool.handler(createArgs({ status: 'paid' }), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/invoices',
@@ -384,9 +418,7 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      await ListInvoicesTool.handler({
-        search: 'INV-001',
-      });
+      await ListInvoicesTool.handler(createArgs({ search: 'INV-001' }), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/invoices',
@@ -405,7 +437,7 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      await ListInvoicesTool.handler({});
+      await ListInvoicesTool.handler(createArgs(), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/invoices',
@@ -425,10 +457,7 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      await ListInvoicesTool.handler({
-        page: 2,
-        per_page: 50,
-      });
+      await ListInvoicesTool.handler(createArgs({ page: 2, per_page: 50 }), extraArgs);
 
       expect(mockApiGet).toHaveBeenCalledWith(
         '/invoices',
@@ -464,11 +493,11 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListInvoicesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       // Verify field format (pipe-separated)
-      const lines = output.split('\n').filter(l => l.includes('|'));
+      const lines = output.split('\n').filter((l: string) => l.includes('|'));
       expect(lines).toHaveLength(1);
 
       const invoiceLine = lines[0];
@@ -507,8 +536,8 @@ describe('ListInvoicesTool - Integration Tests', () => {
         },
       });
 
-      const result = await ListInvoicesTool.handler({});
-      const output = result.content[0].text;
+      const result = await ListInvoicesTool.handler(createArgs(), extraArgs);
+      const output = getText(result);
 
       expect(output).toContain('Number: N/A');
       expect(output).toContain('Client: client123'); // Falls back to client_id
