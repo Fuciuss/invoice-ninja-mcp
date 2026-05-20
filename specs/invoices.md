@@ -15,6 +15,7 @@ This is the **primary reason** the MCP server exists.
 - Can soft-delete invoices (recoverable from Invoice Ninja UI)
 - Can email invoices to clients (marks as sent)
 - Can perform bulk actions: mark_sent, mark_paid, archive, restore, delete, cancel, clone_to_quote
+- Can download invoice PDFs to a local `.pdf` path without overwriting existing files unless explicitly requested
 - Created invoices return: ID, number, amount, client portal link, admin panel link
 
 ## Core Concepts
@@ -83,14 +84,15 @@ Every invoice response includes:
 | `delete-invoice` | DELETE /invoices/:id | Soft-delete |
 | `send-invoice-email` | POST /emails | Email to client, marks as sent |
 | `bulk-invoice-action` | POST /invoices/bulk | mark_sent, mark_paid, archive, restore, delete, cancel, clone_to_quote |
+| `download-invoice-pdf` | GET /invoices/:id/download or GET /invoice/:invitation_key/download | Save invoice PDF locally |
 
 ## Current State
 
-All 7 tools fully implemented and functional.
+All 8 invoice tools fully implemented and functional.
 
 ## Out of Scope
 
 - Recurring invoices (separate API entity -- potential future spec)
-- Invoice PDF download/attachment
+- Invoice PDF attachment back to Invoice Ninja
 - Custom invoice designs/templates
 - Multi-currency conversion

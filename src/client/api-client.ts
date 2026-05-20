@@ -6,6 +6,13 @@ interface ApiClientConfig {
   apiToken: string;
 }
 
+export interface DownloadedFile {
+  data: Buffer;
+  contentType: string | null;
+  contentLength: number;
+  filename: string | null;
+}
+
 function getConfig(): ApiClientConfig {
   const baseUrl = process.env.INVOICE_NINJA_URL;
   const apiToken = process.env.INVOICE_NINJA_API_TOKEN;
@@ -20,6 +27,45 @@ function getConfig(): ApiClientConfig {
   };
 }
 
+function buildApiUrl(
+  config: ApiClientConfig,
+  path: string,
+  params?: Record<string, string>,
+): string {
+  let url = `${config.baseUrl}/api/v1${path}`;
+
+  if (params) {
+    const searchParams = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") {
+        searchParams.set(key, value);
+      }
+    }
+    const qs = searchParams.toString();
+    if (qs) url += `?${qs}`;
+  }
+
+  return url;
+}
+
+function getResponseFilename(contentDisposition: string | null): string | null {
+  if (!contentDisposition) return null;
+
+  const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) return decodeURIComponent(utf8Match[1]);
+
+  const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+  return filenameMatch?.[1] ?? null;
+}
+
+async function parseErrorBody(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return await response.text();
+  }
+}
+
 async function apiRequest<T>(
   method: string,
   path: string,
@@ -28,18 +74,7 @@ async function apiRequest<T>(
 ): Promise<ApiResponse<T>> {
   try {
     const config = getConfig();
-    let url = `${config.baseUrl}/api/v1${path}`;
-
-    if (params) {
-      const searchParams = new URLSearchParams();
-      for (const [key, value] of Object.entries(params)) {
-        if (value !== undefined && value !== "") {
-          searchParams.set(key, value);
-        }
-      }
-      const qs = searchParams.toString();
-      if (qs) url += `?${qs}`;
-    }
+    const url = buildApiUrl(config, path, params);
 
     const response = await fetch(url, {
       method,
@@ -52,12 +87,7 @@ async function apiRequest<T>(
     });
 
     if (!response.ok) {
-      let errorBody: unknown;
-      try {
-        errorBody = await response.json();
-      } catch {
-        errorBody = await response.text();
-      }
+      const errorBody = await parseErrorBody(response);
       return {
         result: null,
         isError: true,
@@ -105,4 +135,56 @@ export function apiPut<T>(
 
 export function apiDelete<T>(path: string): Promise<ApiResponse<T>> {
   return apiRequest<T>("DELETE", path);
+}
+
+export async function apiDownload(
+  path: string,
+  params?: Record<string, string>,
+): Promise<ApiResponse<DownloadedFile>> {
+  try {
+    const config = getConfig();
+    const url = buildApiUrl(config, path, params);
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "X-API-Token": config.apiToken,
+        "X-Requested-With": "XMLHttpRequest",
+        Accept: "application/pdf",
+      },
+    });
+
+    if (!response.ok) {
+      const errorBody = await parseErrorBody(response);
+      return {
+        result: null,
+        isError: true,
+        error: formatError(response.status, errorBody),
+      };
+    }
+
+    const data = Buffer.from(await response.arrayBuffer());
+    return {
+      result: {
+        data,
+        contentType: response.headers.get("content-type"),
+        contentLength: data.length,
+        filename: getResponseFilename(response.headers.get("content-disposition")),
+      },
+      isError: false,
+      error: null,
+    };
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes("environment variables must be set")
+    ) {
+      return { result: null, isError: true, error: error.message };
+    }
+    return {
+      result: null,
+      isError: true,
+      error: `Failed to download from Invoice Ninja: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
 }
