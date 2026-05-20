@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
 
 const ListExpensesTool = createTool(
   "list-expenses",
@@ -23,7 +24,7 @@ const ListExpensesTool = createTool(
 
     const response = await apiGet<{ data: Array<Record<string, unknown>>; meta: Record<string, unknown> }>(
       "/expenses",
-      params,
+      { ...params, include: "client" },
     );
 
     if (response.isError) {
@@ -38,20 +39,26 @@ const ListExpensesTool = createTool(
       return { content: [{ type: "text" as const, text: "No expenses found." }] };
     }
 
-    const lines = expenses.map((e) =>
-      [
+    const lines = expenses.map((e) => {
+      const client = e.client as Record<string, unknown> | undefined;
+      const settings = client?.settings as Record<string, unknown> | undefined;
+      const currencyId = (settings?.currency_id as string | undefined) || (e.currency_id as string | undefined);
+      const currencyCode = getCurrencyCode(currencyId) || "N/A";
+      return [
         `ID: ${e.id}`,
         `Amount: ${e.amount}`,
+        `Currency: ${currencyCode}`,
         `Date: ${e.date || "N/A"}`,
         `Category: ${e.category_id || "N/A"}`,
         `Vendor: ${e.vendor_id || "N/A"}`,
         `Public Notes: ${e.public_notes || "N/A"}`,
-      ].join(" | "),
-    );
+      ].join(" | ");
+    });
 
     const meta = response.result.meta as Record<string, unknown> | undefined;
-    const header = meta
-      ? `Showing page ${meta.current_page} of ${meta.last_page} (${meta.total} total)`
+    const pagination = meta?.pagination as Record<string, unknown> | undefined;
+    const header = pagination
+      ? `Showing page ${pagination.current_page} of ${pagination.total_pages} (${pagination.total} total)`
       : `Found ${expenses.length} expenses`;
 
     return {

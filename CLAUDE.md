@@ -1,6 +1,6 @@
 # Invoice Ninja MCP Server
 
-TypeScript MCP server for Invoice Ninja v5 API. 26 tools across 7 categories (system, invoices, clients, products, payments, quotes, expenses). Primary use case: creating and managing invoices through AI assistants.
+TypeScript MCP server for Invoice Ninja v5 API. 27 tools across 7 categories (system, invoices, clients, products, payments, quotes, expenses). Primary use case: creating and managing invoices through AI assistants.
 
 ## Specifications
 

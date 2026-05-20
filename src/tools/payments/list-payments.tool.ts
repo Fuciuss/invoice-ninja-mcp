@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
+import { getStatusLabel } from "../../helpers/status-map.js";
 
 const ListPaymentsTool = createTool(
   "list-payments",
@@ -39,20 +41,26 @@ const ListPaymentsTool = createTool(
 
     const lines = payments.map((p) => {
       const client = p.client as Record<string, unknown> | undefined;
+      const settings = client?.settings as Record<string, unknown> | undefined;
+      const currencyId = settings?.currency_id as string | undefined;
+      const currencyCode = getCurrencyCode(currencyId) || "N/A";
+      const statusLabel = getStatusLabel(p.status_id as string | number | undefined, 'payment');
       return [
         `ID: ${p.id}`,
         `Amount: ${p.amount}`,
+        `Currency: ${currencyCode}`,
         `Date: ${p.date}`,
         `Client: ${client?.display_name || p.client_id || "N/A"}`,
         `Type ID: ${p.type_id || "N/A"}`,
         `Ref: ${p.transaction_reference || "N/A"}`,
-        `Status ID: ${p.status_id}`,
+        `Status: ${statusLabel}`,
       ].join(" | ");
     });
 
     const meta = response.result.meta as Record<string, unknown> | undefined;
-    const header = meta
-      ? `Showing page ${meta.current_page} of ${meta.last_page} (${meta.total} total)`
+    const pagination = meta?.pagination as Record<string, unknown> | undefined;
+    const header = pagination
+      ? `Showing page ${pagination.current_page} of ${pagination.total_pages} (${pagination.total} total)`
       : `Found ${payments.length} payments`;
 
     return {

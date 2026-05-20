@@ -4,7 +4,7 @@ An MCP (Model Context Protocol) server for [Invoice Ninja](https://invoiceninja.
 
 ## Features
 
-26 tools across 7 categories:
+27 tools across 7 categories:
 
 **System**
 - `test-connection` - Verify API credentials and instance connectivity
@@ -17,6 +17,7 @@ An MCP (Model Context Protocol) server for [Invoice Ninja](https://invoiceninja.
 - `delete-invoice` - Soft-delete invoices
 - `send-invoice-email` - Email invoices to clients
 - `bulk-invoice-action` - Mark sent/paid, archive, cancel, clone to quote
+- `download-invoice-pdf` - Download an invoice PDF to a local file path
 
 **Clients**
 - `list-clients` - List/search clients

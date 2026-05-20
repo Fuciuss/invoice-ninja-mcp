@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
 
 const ListProductsTool = createTool(
   "list-products",
@@ -40,14 +41,16 @@ const ListProductsTool = createTool(
         `Key: ${p.product_key || "N/A"}`,
         `Notes: ${p.notes || "N/A"}`,
         `Price: ${p.price}`,
+        `Currency: ${getCurrencyCode(p.currency_id as string | number | undefined) || "N/A"}`,
         `Quantity: ${p.quantity}`,
         `Tax: ${p.tax_name1 || "none"} ${p.tax_rate1 || ""}`,
       ].join(" | "),
     );
 
     const meta = response.result.meta as Record<string, unknown> | undefined;
-    const header = meta
-      ? `Showing page ${meta.current_page} of ${meta.last_page} (${meta.total} total)`
+    const pagination = meta?.pagination as Record<string, unknown> | undefined;
+    const header = pagination
+      ? `Showing page ${pagination.current_page} of ${pagination.total_pages} (${pagination.total} total)`
       : `Found ${products.length} products`;
 
     return {

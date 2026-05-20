@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { createTool } from "../../helpers/create-tool.js";
 import { apiGet } from "../../client/api-client.js";
+import { getCurrencyCode } from "../../helpers/currency-map.js";
+import { getStatusLabel } from "../../helpers/status-map.js";
 
 const GetInvoiceTool = createTool(
   "get-invoice",
@@ -23,13 +25,18 @@ const GetInvoiceTool = createTool(
 
     const inv = response.result.data;
     const client = inv.client as Record<string, unknown> | undefined;
+    const settings = client?.settings as Record<string, unknown> | undefined;
+    const currencyId = settings?.currency_id as string | undefined;
+    const currencyCode = getCurrencyCode(currencyId) || "N/A";
+    const statusLabel = getStatusLabel(inv.status_id as string | number | undefined, 'invoice');
     const lineItems = inv.line_items as Array<Record<string, unknown>> | undefined;
 
     const lines = [
       `ID: ${inv.id}`,
       `Number: ${inv.number || "N/A"}`,
       `Client: ${client?.display_name || inv.client_id}`,
-      `Status ID: ${inv.status_id}`,
+      `Currency: ${currencyCode}`,
+      `Status: ${statusLabel}`,
       `Date: ${inv.date}`,
       `Due Date: ${inv.due_date || "N/A"}`,
       `Amount: ${inv.amount}`,
